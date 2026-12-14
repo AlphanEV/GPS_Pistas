@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+datos/reportes-fotos/*
+!datos/reportes-fotos/.gitkeep
+*.log
+__pycache__/

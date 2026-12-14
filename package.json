@@ -1,0 +1,35 @@
+{
+  "name": "gps_pistas",
+  "version": "1.0.0",
+  "description": "Prueba de proyecto de gps con celular para pistas",
+  "license": "ISC",
+  "author": "AIEV",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "nodemon index.js",
+    "radar:local": "node radar/servidorLocal.js",
+    "test": "node --check index.js && node --check rutas/rutas.js && node --check reportes/reporteStore.js && node --check sockets/socketHandler.js && node --check radar/radarStore.js && node --check radar/localRadar.js && node --check js/orientationModel.js && node --check js/mapAeronaves.js && node --check js/selectionPolicy.js && node --check js/routeEngine.js && node --check js/main.js && node --check js/reportes.js && node --check js/auth.js && node --check js/preferenciasFiltros.js && node --check js/modoMonitor.js && node --check js/exportarDatos.js && node --check exportacion/exportador.js && node --check js/mapNotams.js && node --check clima/climaTraductor.js && node --check js/mapCapasEspeciales.js && node --check js/mapFiltros.js && node --check js/mapUsuarios.js && node --check js/simularPosicion.js && node --check presencia/presenciaStore.js && node --check service-worker.js && node test/reportesApi.test.js && node test/exportacion.test.js && node test/orientationModel.test.js && node test/leafletRotateConvention.test.js && node test/routeEngine.test.js && node test/selectionPolicy.test.js && node test/radarStore.test.js && node test/presencia.test.js && node test/puntosDestino.test.js && node test/climaPistaEnUso.test.js && node test/mapUsuarios.test.js && node test/simularPosicion.test.js && node test/project.test.js && node test/server.test.js"
+  },
+  "dependencies": {
+    "@turf/turf": "^7.3.5",
+    "bcryptjs": "^3.0.3",
+    "bootstrap": "^5.3.2",
+    "bootstrap-icons": "^1.11.1",
+    "compression": "^1.8.1",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.7.1",
+    "express-session": "^1.19.0",
+    "helmet": "^8.3.0",
+    "leaflet": "^1.9.4",
+    "leaflet-rotate": "^0.2.8",
+    "ngrok": "^5.0.0-beta.2",
+    "nodemon": "^3.1.14",
+    "sequelize": "^6.37.8",
+    "socket.io": "^4.8.3",
+    "tedious": "^20.0.0",
+    "turf": "^3.0.14"
+  }
+}

@@ -1,0 +1,875 @@
+:root {
+    --reporte-rojo: #dc2626;
+    --reporte-ambar: #d97706;
+    --reporte-verde: #16803c;
+    --reporte-azul: #0b67d1;
+    --reporte-texto: #172033;
+    --reporte-borde: #dce3ec;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+.barra-modo-reportes {
+    position: fixed;
+    z-index: 1800;
+    top: calc(74px + env(safe-area-inset-top, 0px));
+    left: 50%;
+    display: flex;
+    width: min(92%, 460px);
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 14px;
+    color: #fff;
+    border-radius: 14px;
+    background: rgba(18, 31, 48, 0.94);
+    box-shadow: 0 9px 28px rgba(0, 0, 0, 0.28);
+    transform: translateX(-50%);
+}
+
+.barra-modo-reportes button {
+    flex: 0 0 auto;
+    padding: 6px 10px;
+    color: #fff;
+    font-weight: 700;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 9px;
+    background: transparent;
+}
+
+.fab-btn.modo-reportes-seleccionado {
+    color: #fff !important;
+    background: var(--reporte-rojo) !important;
+}
+
+.fab-btn.modo-reportes-seleccionado i {
+    color: #fff !important;
+}
+
+.reporte-modal,
+.reporte-panel {
+    position: fixed;
+    z-index: 5200;
+    inset: 0;
+    overflow: auto;
+    padding: max(16px, env(safe-area-inset-top, 0px)) 16px
+        max(16px, env(safe-area-inset-bottom, 0px));
+    background: rgba(8, 18, 31, 0.55);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+}
+
+.reporte-modal {
+    display: grid;
+    place-items: center;
+}
+
+.reporte-panel {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.reporte-tarjeta,
+.reporte-panel-contenido {
+    width: min(100%, 480px);
+    box-sizing: border-box;
+    color: var(--reporte-texto);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 20px 65px rgba(0, 0, 0, 0.3);
+}
+
+.reporte-tarjeta {
+    padding: 22px;
+}
+
+.reporte-panel-contenido {
+    min-height: 100%;
+    padding: 20px;
+}
+
+.reporte-encabezado {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.reporte-encabezado h2,
+.reporte-encabezado h3 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 800;
+}
+
+.reporte-cerrar {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    place-items: center;
+    padding: 0;
+    color: #475569;
+    font-size: 1.35rem;
+    border: 0;
+    border-radius: 50%;
+    background: #eef2f7;
+}
+
+.reporte-campo {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 15px;
+}
+
+.reporte-campo label {
+    font-size: 0.86rem;
+    font-weight: 800;
+}
+
+.reporte-campo input,
+.reporte-campo select,
+.reporte-campo textarea {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 9px 11px;
+    color: var(--reporte-texto);
+    font: inherit;
+    border: 1px solid var(--reporte-borde);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.reporte-campo textarea {
+    min-height: 84px;
+    resize: vertical;
+}
+
+.reporte-campo input[readonly] {
+    color: #55657a;
+    background: #f5f7fa;
+}
+
+.reporte-campo input:focus,
+.reporte-campo select:focus,
+.reporte-campo textarea:focus {
+    border-color: var(--reporte-azul);
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(11, 103, 209, 0.15);
+}
+
+.reporte-datos-ubicacion {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.reporte-foto-controles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.reporte-foto-controles label {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 12px;
+    color: #0b4f99;
+    font-weight: 800;
+    text-align: center;
+    border: 1px solid #a9c9ec;
+    border-radius: 10px;
+    background: #edf6ff;
+    cursor: pointer;
+}
+
+.reporte-foto-controles input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+}
+
+.reporte-vistas-fotos {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin-bottom: 10px;
+}
+
+.reporte-miniatura {
+    position: relative;
+}
+
+.reporte-miniatura img {
+    width: 100%;
+    height: 105px;
+    object-fit: cover;
+    border: 1px solid var(--reporte-borde);
+    border-radius: 11px;
+}
+
+.reporte-quitar-foto {
+    position: absolute;
+    top: 5px;
+    right: 5px;
+    display: grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    padding: 0;
+    color: #fff;
+    font-size: 20px;
+    line-height: 1;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 50%;
+    background: rgba(15, 23, 42, 0.82);
+}
+
+.reporte-ayuda,
+.reporte-error {
+    margin: 5px 0 14px;
+    font-size: 0.84rem;
+}
+
+.reporte-ayuda {
+    color: #64748b;
+}
+
+.reporte-error {
+    padding: 9px 11px;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+    border-radius: 9px;
+    background: #fef2f2;
+}
+
+.reporte-acciones {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 9px;
+}
+
+.reporte-boton {
+    min-height: 42px;
+    padding: 8px 14px;
+    font: inherit;
+    font-weight: 800;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.reporte-boton:disabled {
+    cursor: wait;
+    opacity: 0.6;
+}
+
+.reporte-boton-primario {
+    color: #fff;
+    background: var(--reporte-azul);
+}
+
+.reporte-boton-secundario {
+    color: #334155;
+    background: #e9eef5;
+}
+
+.reporte-boton-peligro {
+    color: #fff;
+    background: #b4232f;
+}
+
+.reporte-pin {
+    display: grid;
+    width: 34px;
+    height: 34px;
+    place-items: center;
+    color: #fff;
+    font-size: 18px;
+    border: 3px solid #fff;
+    border-radius: 50% 50% 50% 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.38);
+    transform: rotate(-45deg);
+}
+
+.reporte-pin i {
+    transform: rotate(45deg);
+}
+
+.reporte-pin-reportado { background: var(--reporte-rojo); }
+.reporte-pin-programado { background: var(--reporte-ambar); }
+.reporte-pin-atendido { background: var(--reporte-verde); }
+
+.reporte-estado {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    font-size: 0.73rem;
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    border-radius: 999px;
+}
+
+.reporte-estado-reportado { color: #991b1b; background: #fee2e2; }
+.reporte-estado-programado { color: #92400e; background: #fef3c7; }
+.reporte-estado-atendido { color: #166534; background: #dcfce7; }
+
+.reporte-detalle-folio {
+    color: #65758a;
+    font-size: 0.82rem;
+    font-weight: 800;
+}
+
+.reporte-detalle-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.reporte-dato {
+    padding: 10px;
+    border-radius: 10px;
+    background: #f5f7fa;
+}
+
+.reporte-dato strong,
+.reporte-dato span {
+    display: block;
+}
+
+.reporte-dato strong {
+    margin-bottom: 3px;
+    color: #6b788a;
+    font-size: 0.74rem;
+    text-transform: uppercase;
+}
+
+.reporte-dato span {
+    overflow-wrap: anywhere;
+    font-weight: 700;
+}
+
+.reporte-fotos-detalle {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+}
+
+.reporte-fotos-detalle img {
+    width: 100%;
+    height: 145px;
+    object-fit: cover;
+    border-radius: 10px;
+}
+
+.reporte-grupo-fotos h4 {
+    margin: 14px 0 7px;
+    color: #64748b;
+    font-size: 0.84rem;
+    font-weight: 800;
+}
+
+.reporte-observaciones {
+    margin: 10px 0;
+    padding: 11px;
+    border: 1px solid var(--reporte-borde);
+    border-radius: 10px;
+    background: #fbfcfe;
+}
+
+.reporte-observaciones strong,
+.reporte-observaciones p {
+    display: block;
+    margin: 0;
+}
+
+.reporte-observaciones strong {
+    margin-bottom: 4px;
+    color: #64748b;
+    font-size: 0.78rem;
+}
+
+.reporte-lista {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.reporte-lista-vacia {
+    padding: 28px 12px;
+    color: #687789;
+    text-align: center;
+}
+
+.reporte-item {
+    padding: 13px;
+    color: inherit;
+    text-align: left;
+    border: 1px solid var(--reporte-borde);
+    border-left: 5px solid #94a3b8;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.reporte-item[data-estado="REPORTADO"] { border-left-color: var(--reporte-rojo); }
+.reporte-item[data-estado="PROGRAMADO"] { border-left-color: var(--reporte-ambar); }
+.reporte-item[data-estado="ATENDIDO"] { border-left-color: var(--reporte-verde); }
+
+.reporte-item-superior {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+
+.reporte-item-nombre {
+    margin: 0 0 3px;
+    font-weight: 850;
+}
+
+.reporte-item-meta {
+    margin: 0;
+    color: #64748b;
+    font-size: 0.82rem;
+}
+
+.reporte-historial-eventos {
+    display: grid;
+    gap: 8px;
+    margin: 15px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.reporte-historial-eventos li {
+    padding: 9px 11px;
+    font-size: 0.84rem;
+    border-left: 3px solid #94a3b8;
+    background: #f7f9fb;
+}
+
+.reporte-historial-eventos li span {
+    display: block;
+    margin-top: 2px;
+}
+
+.reporte-historial-desplegable {
+    margin-top: 10px;
+}
+
+.reporte-historial-desplegable summary {
+    color: #334155;
+    font-size: 0.84rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.reporte-item-abrir {
+    width: 100%;
+    margin-top: 9px;
+}
+
+.reporte-notificacion {
+    position: fixed;
+    z-index: 6000;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    width: min(90%, 430px);
+    padding: 12px 15px;
+    color: #fff;
+    text-align: center;
+    border-radius: 11px;
+    background: rgba(18, 31, 48, 0.96);
+    box-shadow: 0 9px 28px rgba(0, 0, 0, 0.3);
+    transform: translateX(-50%);
+}
+
+.resultado-reporte-icono {
+    color: var(--reporte-rojo);
+}
+
+@media (max-width: 540px) {
+    .reporte-modal {
+        align-items: end;
+        padding: 10px;
+    }
+
+    .reporte-tarjeta {
+        padding: 19px 16px;
+        border-radius: 18px;
+    }
+
+    .reporte-panel {
+        padding: 0;
+    }
+
+    .reporte-panel-contenido {
+        border: 0;
+        border-radius: 0;
+    }
+
+    .reporte-detalle-grid,
+    .reporte-fotos-detalle {
+        grid-template-columns: 1fr;
+    }
+
+    .reporte-vistas-fotos {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .reporte-miniatura img {
+        height: 90px;
+    }
+}
+/* ==========================================================================
+   AJUSTES MÓVILES AVANZADOS (Login y Ergonomía Táctil)
+   ========================================================================== */
+
+   @media (max-width: 768px) {
+    /* 1. Centrar forzosamente el modal de Login */
+    #modalLogin.reporte-modal {
+        align-items: center !important; /* Sobrescribe el align-items: end; de pantallas pequeñas */
+        padding: 20px !important;
+    }
+
+    /* Darle un aspecto de tarjeta flotante al login */
+    #modalLogin .reporte-tarjeta {
+        border-radius: 24px !important;
+        margin: auto;
+        max-width: 90vw !important;
+        border: none;
+        box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 2. Mejorar la ergonomía de los botones (Estándar táctil) */
+    .reporte-boton {
+        min-height: 48px !important; /* Altura mínima recomendada por Apple/Google para dedos */
+        font-size: 16px !important;
+        border-radius: 12px;
+    }
+
+    /* 3. Ajustar los campos de texto para que sean más cómodos */
+    .reporte-campo input,
+    .reporte-campo select,
+    .reporte-campo textarea {
+        min-height: 48px !important; 
+        font-size: 16px !important; /* Evita que el iPhone haga zoom automático al escribir */
+        border-radius: 12px;
+    }
+
+    /* 4. Evitar que la interfaz rebote (Scroll elástico) detrás de los modales */
+    body.modal-abierto {
+        overscroll-behavior-y: none;
+    }
+
+    /* 5. Asegurar un margen inferior seguro para celulares sin botón de inicio (iPhone/Android modernos) */
+    .reporte-acciones {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+}
+/* Botón de "mostrar/ocultar contraseña" (icono de ojo) dentro del campo */
+.campo-password {
+    position: relative;
+}
+
+.campo-password input {
+    padding-right: 42px; /* deja espacio para el botón sin tapar el texto */
+}
+
+.btn-mostrar-password {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--reporte-texto-suave, #6c757d);
+    cursor: pointer;
+}
+
+.btn-mostrar-password:hover,
+.btn-mostrar-password:focus-visible {
+    color: var(--reporte-texto, #1f2937);
+}
+
+.btn-mostrar-password:focus-visible {
+    outline: 2px solid var(--reporte-primario, #0d6efd);
+    outline-offset: -2px;
+    border-radius: 8px;
+}
+
+.btn-mostrar-password .icono-ojo-abierto,
+.btn-mostrar-password .icono-ojo-cerrado {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Animación corta al cambiar de ícono (aparece con un ligero acercamiento) */
+@keyframes gp-icono-password-in {
+    from { opacity: 0; transform: scale(.6); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+.btn-mostrar-password .icono-ojo-abierto:not([hidden]),
+.btn-mostrar-password .icono-ojo-cerrado:not([hidden]) {
+    animation: gp-icono-password-in .15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-mostrar-password .icono-ojo-abierto:not([hidden]),
+    .btn-mostrar-password .icono-ojo-cerrado:not([hidden]) {
+        animation: none;
+    }
+}
+
+/* Texto de estado junto al switch "Cuenta activa" del modal de usuario */
+.estado-cuenta {
+    display: inline-block;
+    font-weight: 700;
+    transition: color .15s ease;
+}
+
+.estado-cuenta-activa {
+    color: #198754;
+}
+
+.estado-cuenta-inactiva {
+    color: #dc3545;
+}
+
+@keyframes gp-estado-cuenta-in {
+    from { opacity: 0; transform: translateY(-2px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.estado-cuenta.cambiando {
+    animation: gp-estado-cuenta-in .15s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .estado-cuenta.cambiando {
+        animation: none;
+    }
+}
+
+/* ==========================================================================
+   Panel de Clima MMMX (METAR/TAF traducido + pista en uso estimada)
+   ========================================================================== */
+.clima-encabezado {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 10px;
+}
+
+.clima-pista {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: #eef6ff;
+    border: 1px solid #bfdcff;
+    border-radius: 10px;
+    font-size: 0.95rem;
+}
+
+.clima-pista i {
+    font-size: 1.1rem;
+    color: #0d6efd;
+}
+
+.clima-pista-sindato {
+    background: #f1f3f5;
+    border-color: #dee2e6;
+    color: #6c757d;
+}
+
+.clima-pista-sindato i {
+    color: #6c757d;
+}
+
+.clima-pista-nota {
+    margin: 6px 2px 0;
+    font-size: 0.78rem;
+    color: #6c757d;
+}
+
+.clima-seccion-titulo {
+    margin: 14px 0 8px;
+    font-weight: 800;
+}
+
+.clima-fila {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+    border-bottom: 1px dashed #e9ecef;
+    font-size: 0.92rem;
+}
+
+.clima-fila:last-of-type {
+    border-bottom: none;
+}
+
+.clima-etiqueta {
+    color: #6c757d;
+    flex-shrink: 0;
+}
+
+.clima-valor {
+    text-align: right;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.clima-periodo-taf {
+    padding: 8px 0;
+    border-top: 1px solid #f1f3f5;
+}
+
+.clima-periodo-titulo {
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+.clima-original {
+    margin-top: 6px;
+}
+
+.clima-original summary {
+    cursor: pointer;
+    color: #0d6efd;
+    font-size: 0.82rem;
+}
+
+.clima-original code {
+    display: block;
+    margin-top: 6px;
+    padding: 8px;
+    background: #f8f9fa;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+/* ==========================================================================
+   SCROLL INTERNO DE PANELES Y MODALES
+   El fondo oscuro (.reporte-modal / .reporte-panel) ya no se desplaza: la
+   tarjeta se limita a la altura de la pantalla y solo su contenido recorre
+   dentro de sí mismo (mismo comportamiento que "NOTAMs sin ubicación válida").
+   Aplica a: Usuarios, Roles, Bitácora, Historial de reportes, Crear/Detalle/
+   Acción de reporte, modal de Usuario y modal de Rol.
+   ========================================================================== */
+.reporte-modal,
+.reporte-panel {
+    overflow: hidden;
+    overscroll-behavior: contain;
+}
+
+/* Modales centrados: tarjeta acotada a la pantalla, con scroll propio */
+.reporte-tarjeta {
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Paneles laterales: ocupan el alto de la pantalla y recorren por dentro */
+.reporte-panel-contenido {
+    --reporte-panel-pad: 20px;
+    height: 100%;
+    min-height: 0;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* El encabezado (título + cerrar) queda fijo mientras se recorre la lista */
+.reporte-panel-contenido > .reporte-encabezado {
+    position: sticky;
+    top: calc(var(--reporte-panel-pad) * -1);
+    z-index: 2;
+    margin: calc(var(--reporte-panel-pad) * -1) calc(var(--reporte-panel-pad) * -1) 18px;
+    padding: var(--reporte-panel-pad) var(--reporte-panel-pad) 12px;
+    background: #fff;
+    border-bottom: 1px solid #eef2f7;
+}
+
+@media (max-width: 540px) {
+    .reporte-modal .reporte-tarjeta {
+        max-height: calc(100vh - 20px);
+        max-height: calc(100dvh - 20px);
+    }
+}
+
+/* ==========================================================================
+   EXPORTAR MAPA COMO IMAGEN (js/exportarImagen.js)
+   ========================================================================== */
+.exp-tarjeta { width: min(100%, 640px); }
+.exp-seccion { margin-bottom: 16px; }
+.exp-titulo {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--reporte-borde);
+    font-size: 0.86rem; font-weight: 800;
+}
+.exp-atajos { display: inline-flex; gap: 6px; }
+.exp-atajo {
+    padding: 3px 10px; color: var(--reporte-azul); font-size: 0.78rem; font-weight: 700;
+    border: 1px solid #a9c9ec; border-radius: 999px; background: #edf6ff;
+}
+.exp-rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 6px 14px; }
+.exp-opcion { display: flex; align-items: center; gap: 10px; margin: 0; padding-left: 0; font-size: 0.88rem; cursor: pointer; }
+.exp-opcion .form-check-input { float: none; margin: 0; flex: 0 0 auto; }
+.exp-ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.exp-campo { display: grid; gap: 4px; }
+.exp-campo label { font-size: 0.8rem; font-weight: 700; }
+
+/* Pantalla de espera mientras se genera la imagen */
+#exportandoImagenEspera {
+    position: fixed; inset: 0; z-index: 6000; display: grid; place-items: center;
+    background: rgba(8, 18, 31, 0.6);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+}
+.exp-espera-caja {
+    display: flex; align-items: center; gap: 14px; max-width: 90vw;
+    padding: 18px 22px; border-radius: 16px; background: #fff; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+
+/* Capas DOM que se ocultan temporalmente al exportar */
+#map.exp-sin-aeronaves .marcador-aeronave,
+#map.exp-sin-aeronaves .aeronave-marcador-contenido,
+#map.exp-sin-aeronaves .leaflet-marker-icon:has(.aeronave-icono),
+#map.exp-sin-usuarios .icono-usuario-conectado,
+#map.exp-sin-reportes .leaflet-marker-icon:has(.reporte-pin),
+#map.exp-sin-flechas .leaflet-flechasPista-pane,
+#map.exp-sin-flechas .flecha-pista { display: none !important; }

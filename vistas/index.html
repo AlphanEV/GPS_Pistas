@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">    <title>GPS Pistas</title>
+    
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/resources/app-icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/vendor/bootstrap/bootstrap.min.css">
+    <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+    
+<link rel="stylesheet" href="./estilos/style.css">    
+    <link rel="stylesheet" href="./estilos/reportes.css">
+
+</head>
+<body>
+
+    <div id="estadoDatosRadar" class="estado-datos-radar conectando" role="status" aria-live="polite">Conectando al radar…</div>
+
+    <div id="searchBackdrop" class="d-none" style="position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 1035; background-color: rgba(0,0,0,0.1); backdrop-filter: blur(2px); transition: all 0.2s ease;"></div>
+
+    <!-- Barra superior: buscador y sesión comparten una sola fila.
+         Antes el buscador iba centrado en absoluto y la barra de sesión
+         fija arriba a la derecha, y en pantallas angostas se encimaban. -->
+    <div id="barraSuperior">
+    <div class="search-container">
+        <div class="d-flex align-items-center w-100">
+            <button id="btnCerrarBuscador" class="btn btn-light rounded-circle shadow-sm me-2 d-none" style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <i class="bi bi-arrow-left fs-5 text-dark"></i>
+            </button>
+
+            <div class="position-relative flex-grow-1">
+                <input type="text" id="buscadorMapa" class="form-control shadow-sm" placeholder="Buscar edificio..." autocomplete="off" style="border-radius: 25px; padding: 12px 20px; font-size: 16px;">
+                <button id="btnLimpiarBusqueda" class="btn btn-sm d-none" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); border: none; background: transparent; color: #6c757d;">
+                    <i class="bi bi-x-circle-fill fs-5"></i>
+                </button>
+            </div>
+        </div>
+        <ul id="resultadosBusqueda" class="list-group shadow-lg d-none position-absolute w-100 mt-2" style="max-height: 250px; overflow-y: auto; border-radius: 15px;"></ul>
+    </div>
+
+        <!-- Sesión del usuario: una sola píldora que abre su menú.
+             Ocupa el ancho mínimo y nunca invade el buscador. -->
+        <div id="barraSesion" hidden>
+            <button id="btnMenuSesion" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menú de la sesión">
+                <span id="inicialesSesion" aria-hidden="true"></span>
+                <span id="nombreSesionActual"></span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </button>
+
+            <div id="menuSesion" role="menu" hidden>
+                <div class="menu-sesion-cabecera">
+                    <strong id="menuSesionNombre"></strong>
+                    <span id="menuSesionRol"></span>
+                </div>
+                <button id="btnGestionUsuarios" class="menu-sesion-opcion" type="button" role="menuitem" hidden>
+                    <i class="bi bi-people-fill" aria-hidden="true"></i>
+                    <span>Gestión de usuarios</span>
+                </button>
+                <button id="btnVerBitacora" class="menu-sesion-opcion" type="button" role="menuitem" hidden>
+                    <i class="bi bi-journal-text" aria-hidden="true"></i>
+                    <span>Bitácora</span>
+                </button>
+                <button id="btnExportarDatos" class="menu-sesion-opcion" type="button" role="menuitem" hidden>
+                    <i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>
+                    <span>Exportar datos (CSV)</span>
+                </button>
+                <!-- NUEVO BOTÓN -->
+                <button id="btnGestionRoles" class="menu-sesion-opcion" type="button" role="menuitem" hidden>
+                    <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+                    <span>Gestión de roles</span>
+                </button>
+                <button id="btnCerrarSesion" class="menu-sesion-opcion peligro" type="button" role="menuitem">
+                    <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+                    <span>Cerrar sesión</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+   <!-- Panel Flotante: Indicaciones de Ruta (Navegación) -->
+   <div id="panelNavegacion" class="d-none position-fixed bottom-0 start-50 translate-middle-x mb-4 bg-white shadow-lg p-3 rounded-4 border" style="z-index: 1050; width: 92%; max-width: 450px;"></div>
+
+    <!-- Panel Flotante: alternativas calculadas antes de iniciar la navegación -->
+    <div id="panelAlternativasRuta" class="d-none position-fixed bottom-0 start-50 translate-middle-x mb-3 bg-white shadow-lg p-3 rounded-4 border" aria-live="polite">
+        <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
+            <div>
+                <h5 class="mb-1 fw-bold text-dark">Elige una ruta</h5>
+                <div id="resumenAlternativasRuta" class="small text-muted">Calculando opciones...</div>
+            </div>
+            <button type="button" class="btn-close mt-1" aria-label="Cerrar opciones de ruta" onclick="window.cancelarRuta(event)"></button>
+        </div>
+        <div id="listaAlternativasRuta" class="lista-alternativas-ruta"></div>
+    </div>
+
+    <div id="letreroLimiteVelocidad" class="oculto" aria-label="Límite de velocidad">
+        <span class="limite-numero">40</span>
+        <span class="limite-unidad">km/h</span>
+    </div>
+
+    <div id="map"></div>
+
+    <div id="barraModoReportes" class="barra-modo-reportes" hidden>
+        <span><i class="bi bi-crosshair me-2"></i>El reporte usará tu posición GPS actual.</span>
+        <button id="btnSalirModoReportes" type="button">Cancelar</button>
+    </div>
+
+    <div id="modalCrearReporte" class="reporte-modal" role="dialog" aria-modal="true" aria-labelledby="tituloCrearReporte" hidden>
+        <section class="reporte-tarjeta">
+            <div class="reporte-encabezado">
+                <div>
+                    <h2 id="tituloCrearReporte">Nuevo reporte</h2>
+                    <p class="reporte-ayuda mb-0">La fecha del reporte se asignará automáticamente.</p>
+                </div>
+                <button id="btnCerrarCrearReporte" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <form id="formCrearReporte" novalidate>
+                <div class="reporte-campo">
+                    <label for="nombreReporte">Reporte:</label>
+                    <input id="nombreReporte" type="text" maxlength="100" autocomplete="off" placeholder="Ejemplo: Bache frente al hangar 4">
+                </div>
+
+                <div class="reporte-datos-ubicacion">
+                    <div class="reporte-campo">
+                        <label for="categoriaReporte">Categoría</label>
+                        <select id="categoriaReporte" required>
+                            <option value="BACHE">Bache</option>
+                            <option value="FUGA">Fuga</option>
+                            <option value="GRIETA">Grieta</option>
+                            <option value="DRENAJE">Drenaje</option>
+                            <option value="ILUMINACION">Iluminación</option>
+                            <option value="SENALIZACION">Señalización</option>
+                            <option value="OBJETO_EXTRANO">Objeto extraño</option>
+                            <option value="OBSTRUCCION">Obstrucción</option>
+                            <option value="OTRO">Otro</option>
+                        </select>
+                    </div>
+                    <div class="reporte-campo">
+                        <label for="prioridadReporte">Prioridad</label>
+                        <select id="prioridadReporte" required>
+                            <option value="URGENTE">Urgente</option>
+                            <option value="PRIORITARIO">Prioritario</option>
+                            <option value="NORMAL" selected>Normal</option>
+                            <option value="BAJA">Baja</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="campoCategoriaOtro" class="reporte-campo" hidden>
+                    <label for="categoriaOtroReporte">Especifica la categoría</label>
+                    <input id="categoriaOtroReporte" type="text" maxlength="60" autocomplete="off" placeholder="Escribe de qué tipo de reporte se trata">
+                </div>
+
+                <div class="reporte-campo">
+                    <label for="observacionesReporte">Observaciones</label>
+                    <textarea id="observacionesReporte" maxlength="1000" rows="3" required placeholder="Describe dimensiones, riesgo o alguna referencia útil"></textarea>
+                </div>
+
+                <div class="reporte-campo">
+                    <label for="viaReporte">Ubicación / Referencia</label>
+                    <input id="viaReporte" type="text" readonly>
+                </div>
+
+                <div class="reporte-datos-ubicacion">
+                    <div class="reporte-campo">
+                        <label for="latitudReporte">Latitud</label>
+                        <input id="latitudReporte" type="text" readonly>
+                    </div>
+                    <div class="reporte-campo">
+                        <label for="longitudReporte">Longitud</label>
+                        <input id="longitudReporte" type="text" readonly>
+                    </div>
+                </div>
+
+                <div class="reporte-campo">
+                    <label>Fotografías del reporte (máximo 3)</label>
+                    <div class="reporte-foto-controles">
+                        <label for="fotoReporteCamara"><i class="bi bi-camera-fill"></i>Tomar foto
+                            <input id="fotoReporteCamara" type="file" accept="image/*" capture="environment">
+                        </label>
+                        <label for="fotoReporteGaleria"><i class="bi bi-images"></i>Abrir galería
+                            <input id="fotoReporteGaleria" type="file" accept="image/*" multiple>
+                        </label>
+                    </div>
+                    <div id="vistaFotosReporte" class="reporte-vistas-fotos"></div>
+                    <span id="estadoFotosReporte" class="reporte-ayuda">Agrega de 1 a 3 fotografías.</span>
+                </div>
+
+                <p id="errorCrearReporte" class="reporte-error" role="alert" hidden></p>
+                <div class="reporte-acciones">
+                    <button id="btnCancelarCrearReporte" class="reporte-boton reporte-boton-secundario" type="button">Cancelar</button>
+                    <button id="btnGuardarReporte" class="reporte-boton reporte-boton-primario" type="submit">Guardar reporte</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div id="panelDetalleReporte" class="reporte-modal" role="dialog" aria-modal="true" aria-labelledby="tituloDetalleReporte" hidden>
+        <section class="reporte-tarjeta">
+            <div class="reporte-encabezado">
+                <h2 id="tituloDetalleReporte">Detalle del reporte</h2>
+                <button id="btnCerrarDetalleReporte" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+            <div id="contenidoDetalleReporte"></div>
+        </section>
+    </div>
+
+    <div id="modalAccionReporte" class="reporte-modal" role="dialog" aria-modal="true" aria-labelledby="tituloAccionReporte" hidden>
+        <section class="reporte-tarjeta">
+            <div class="reporte-encabezado">
+                <h2 id="tituloAccionReporte">Actualizar reporte</h2>
+                <button id="btnCerrarAccionReporte" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <form id="formAccionReporte" novalidate>
+                <div id="campoFechaProgramada" class="reporte-campo" hidden>
+                    <label for="fechaProgramadaReporte">Fecha programada para atenderlo</label>
+                    <input id="fechaProgramadaReporte" type="date">
+                </div>
+
+                <div class="reporte-campo">
+                    <label for="observacionesAccion">Observaciones de este cambio (opcional)</label>
+                    <textarea id="observacionesAccion" maxlength="1000" rows="3" placeholder="Anota trabajos, motivos o referencias"></textarea>
+                </div>
+
+                <div id="campoFotoAtendido" class="reporte-campo" hidden>
+                    <label>Fotografías del trabajo atendido (máximo 3)</label>
+                    <div class="reporte-foto-controles">
+                        <label for="fotoAtendidoCamara"><i class="bi bi-camera-fill"></i>Tomar foto
+                            <input id="fotoAtendidoCamara" type="file" accept="image/*" capture="environment">
+                        </label>
+                        <label for="fotoAtendidoGaleria"><i class="bi bi-images"></i>Abrir galería
+                            <input id="fotoAtendidoGaleria" type="file" accept="image/*" multiple>
+                        </label>
+                    </div>
+                    <div id="vistaFotosAtendido" class="reporte-vistas-fotos"></div>
+                    <span id="estadoFotosAtendido" class="reporte-ayuda">Agrega de 1 a 3 fotografías.</span>
+                </div>
+
+                <p id="errorAccionReporte" class="reporte-error" role="alert" hidden></p>
+                <div class="reporte-acciones">
+                    <button id="btnCancelarAccionReporte" class="reporte-boton reporte-boton-secundario" type="button">Cancelar</button>
+                    <button id="btnGuardarAccionReporte" class="reporte-boton reporte-boton-primario" type="submit">Guardar</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <aside id="panelHistorialReportes" class="reporte-panel" aria-labelledby="tituloHistorialReportes" hidden>
+        <section class="reporte-panel-contenido">
+            <div class="reporte-encabezado">
+                <div>
+                    <h2 id="tituloHistorialReportes">Historial de reportes</h2>
+                    <p id="resumenHistorialReportes" class="reporte-ayuda mb-0"></p>
+                </div>
+                <button id="btnCerrarHistorialReportes" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <div class="reporte-campo">
+                <label for="filtroTextoReportes">Buscar un reporte</label>
+                <input id="filtroTextoReportes" type="search" autocomplete="off" placeholder="Folio, nombre, vía u observación">
+            </div>
+
+            <div class="reporte-campo">
+                <label for="filtroEstadoReportes">Mostrar estado</label>
+                <select id="filtroEstadoReportes">
+                    <option value="TODOS">Todos</option>
+                    <option value="REPORTADO">Reportados</option>
+                    <option value="PROGRAMADO">Programados</option>
+                    <option value="ATENDIDO">Atendidos</option>
+                </select>
+            </div>
+            <div id="listaHistorialReportes" class="reporte-lista"></div>
+        </section>
+    </aside>
+
+    <div id="notificacionReportes" class="reporte-notificacion" role="status" aria-live="polite" hidden></div>
+
+    <!-- Modo monitor: con el modo activo se oculta toda la interfaz y solo queda
+         el mapa funcionando con este recuadro de filtros encima.
+         js/modoMonitor.js mete aquí los switches del panel de filtros. -->
+    <div id="dockMonitor" role="region" aria-label="Filtros del mapa (modo monitor)" hidden>
+        <div class="dock-monitor-cabecera">
+            <button id="btnDockMonitorPlegar" class="dock-monitor-titulo" type="button" aria-expanded="true" aria-controls="dockMonitorCuerpo">
+                <i class="bi bi-sliders2" aria-hidden="true"></i>
+                <span>Filtros</span>
+                <i class="bi bi-chevron-up dock-monitor-flecha" aria-hidden="true"></i>
+            </button>
+            <button id="btnSalirModoMonitor" class="dock-monitor-salir" type="button" title="Salir del modo monitor (Esc)">
+                <i class="bi bi-fullscreen-exit" aria-hidden="true"></i>
+                <span>Salir</span>
+            </button>
+        </div>
+        <div id="dockMonitorCuerpo" class="dock-monitor-cuerpo"></div>
+    </div>
+
+    <!-- Pestaña y Panel de Simbología Flotante -->
+    <div id="wrapperSimbologia" class="panel-simbologia-wrapper">
+        
+        <!-- El cuerpo del panel (inicia colapsado) -->
+        <div class="cuerpo-simbologia custom-scrollbar">
+            <div class="simbologia-inner">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 fw-bold text-primary" style="font-size: 0.8rem;"><i class="bi bi-map-fill me-1"></i> Simbología</h6>
+                </div>
+                
+                <div class="simbologia-categoria">Vialidades</div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-linea-compacta" style="background-color: #12777d;"></div>
+                    <div class="simbologia-texto-compacto">Perimetral Norte <span class="simbologia-velocidad-compacta">40 km/h</span></div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-linea-compacta" style="background-color: #f4820d;"></div>
+                    <div class="simbologia-texto-compacto">Perimetral Sur <span class="simbologia-velocidad-compacta">30 km/h</span></div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-linea-compacta" style="background-color: #3cb54a;"></div>
+                    <div class="simbologia-texto-compacto">Externa <span class="simbologia-velocidad-compacta">20 km/h</span></div>
+                </div>
+                <div class="simbologia-item-compacto mb-3">
+                    <div class="simbologia-linea-compacta" style="background-color: #29b6f6;"></div>
+                    <div class="simbologia-texto-compacto">Interna T1 y T2 <span class="simbologia-velocidad-compacta">10 km/h</span></div>
+                </div>
+
+                <div class="simbologia-categoria">Aeronáutica</div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(220, 53, 69, 0.2); border-color: #dc3545;"></div>
+                    <div class="simbologia-texto-compacto">Pistas de Vuelo</div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(255, 193, 7, 0.18); border-color: #dc3545;"></div>
+                    <div class="simbologia-texto-compacto">Plataformas</div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: transparent; border-color: #1e293b;"></div>
+                    <div class="simbologia-texto-compacto">Posiciones</div>
+                </div>
+                <div class="simbologia-item-compacto mb-3">
+                    <div class="simbologia-linea-compacta" style="background-color: transparent; border-top: 3px dashed #6c757d;"></div>
+                    <div class="simbologia-texto-compacto">Rodajes (Taxiways)</div>
+                </div>
+
+                <div class="simbologia-categoria">Edificios / Zonas</div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(220, 53, 69, 0.75); border-color: #dc3545;"></div>
+                    <div class="simbologia-texto-compacto">Terminales T1/T2</div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(13, 110, 253, 0.75); border-color: #0d6efd;"></div>
+                    <div class="simbologia-texto-compacto">Hangares/Estructuras</div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(32, 201, 151, 0.75); border-color: #20c997;"></div>
+                    <div class="simbologia-texto-compacto">Cárcamos</div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(141, 139, 85, 0.5); border-color: #28a745;"></div>
+                    <div class="simbologia-texto-compacto">Áreas Verdes <span class="simbologia-velocidad-compacta">(Prohibido)</span></div>
+                </div>
+                <div class="simbologia-item-compacto">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(33, 150, 243, 0.35); border-color: #0d47a1;"></div>
+                    <div class="simbologia-texto-compacto">Zonas Peligro</div>
+                </div>
+                <div class="simbologia-item-compacto mb-2">
+                    <div class="simbologia-caja-compacta" style="background-color: rgba(220, 53, 69, 0.35); border-color: #dc3545;"></div>
+                    <div class="simbologia-texto-compacto">Zonas HS <span class="simbologia-velocidad-compacta">Hot Spots</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- La Pestaña (gatillo) -->
+        <div class="pestana-simbologia bg-white shadow-sm" onclick="document.getElementById('wrapperSimbologia').classList.toggle('abierto')">
+            <i class="bi bi-map text-primary fw-bold" style="font-size: 1.2rem;"></i>
+            <i class="bi bi-chevron-right ms-1 text-secondary flecha-pestaña" style="font-size: 0.8rem;"></i>
+        </div>
+        
+    </div>
+        
+    <!-- Botones flotantes: ícono + texto, todos del mismo tamaño.
+         El texto evita que el usuario tenga que adivinar qué hace cada
+         ícono; el ancho fijo mantiene la columna pareja. -->
+    <div class="fab-container">
+        <button id="btnHistorialReportes" class="fab-btn bg-white shadow-lg text-dark" type="button" title="Historial de reportes">
+            <i class="bi bi-clock-history" aria-hidden="true"></i>
+            <span class="fab-texto">Historial</span>
+        </button>
+
+        <button id="btnModoReportes" class="fab-btn bg-white shadow-lg text-dark" type="button" title="Registrar un reporte en tu posición actual">
+            <i class="bi bi-exclamation-diamond-fill text-danger" aria-hidden="true"></i>
+            <span class="fab-texto">Reportar</span>
+        </button>
+
+        <button id="btnBrujula" class="fab-btn bg-white shadow-lg text-dark" type="button" title="Regresar el mapa al norte">
+            <i class="bi bi-compass" aria-hidden="true"></i>
+            <span class="fab-texto">Norte</span>
+        </button>
+
+        <button id="btnEnfocarGps" class="fab-btn bg-white shadow-lg text-dark" type="button" style="display: none;" title="Centrar el mapa en tu ubicación">
+            <i class="bi bi-crosshair text-primary" aria-hidden="true"></i>
+            <span class="fab-texto">Mi ubicación</span>
+        </button>
+
+        <button id="btnNotamsSinUbicacion" class="fab-btn bg-warning shadow-lg text-dark" type="button" title="NOTAMs que no se pudieron ubicar en el mapa" disabled>
+            <i class="bi bi-card-text" aria-hidden="true"></i>
+            <span class="fab-texto">NOTAMs</span>
+            <span id="contadorNotamsSinUbicacion" class="fab-badge">0</span>
+        </button>
+
+        <button id="btnClimaMMMX" class="fab-btn bg-white shadow-lg text-dark" type="button" title="Clima y pista en uso en MMMX">
+            <i class="bi bi-cloud-sun-fill" aria-hidden="true"></i>
+            <span class="fab-texto">Clima</span>
+        </button>
+
+        <button id="btnImprimirMapa" class="fab-btn bg-white shadow-lg text-dark" type="button" title="Imprimir el mapa del aeropuerto (MMMX)">
+            <i class="bi bi-printer-fill" aria-hidden="true"></i>
+            <span class="fab-texto">Imprimir</span>
+        </button>
+
+        <button id="btnModoMonitor" class="fab-btn bg-white shadow-lg text-dark" type="button" title="Modo monitor: oculta todo y deja solo el mapa con los filtros">
+            <i class="bi bi-display" aria-hidden="true"></i>
+            <span class="fab-texto">Monitor</span>
+        </button>
+
+        <button class="fab-btn bg-primary shadow-lg text-white" type="button" data-bs-toggle="offcanvas" data-bs-target="#filterPanel" aria-controls="filterPanel" title="Mostrar u ocultar capas del mapa">
+            <i class="bi bi-sliders2" aria-hidden="true"></i>
+            <span class="fab-texto">Filtros</span>
+        </button>
+    </div>
+
+    <div id="aeronaveSheetFondo" class="aeronave-sheet-fondo oculto" aria-hidden="true"></div>
+    <div id="aeronaveSheet" class="bottom-sheet aeronave-sheet oculto" role="dialog" aria-modal="true" aria-labelledby="aeronaveSheetTitulo">
+        <div class="bs-content">
+            <div class="aeronave-sheet-encabezado">
+                <div>
+                    <h5 id="aeronaveSheetTitulo" class="mb-0 fw-bold"></h5>
+                    <div id="aeronaveSheetHex" class="aeronave-sheet-hex"></div>
+                </div>
+                <button type="button" id="btnCerrarAeronaveSheet" class="btn-close" aria-label="Cerrar"></button>
+            </div>
+            <div id="aeronaveSheetDatos" class="aeronave-sheet-datos"></div>
+        </div>
+    </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="filterPanel" aria-labelledby="filterPanelLabel">
+        <div class="offcanvas-header border-bottom">
+            <h5 class="offcanvas-title fw-bold" id="filterPanelLabel"><i class="bi bi-gear-fill me-2 text-secondary"></i>Panel de Control</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Cerrar"></button>
+        </div>
+        
+        <div class="offcanvas-body d-flex flex-column">
+            <!-- #listaFiltrosMapa: js/modoMonitor.js mueve este bloque completo al
+                 recuadro flotante del modo monitor (y lo regresa aquí al salir),
+                 así que los switches conservan sus ids y sus eventos. -->
+            <div class="mb-4" id="listaFiltrosMapa">
+                <div id="grupoRestriccionesRuta">
+                <label class="form-label fw-semibold text-secondary mb-3 text-uppercase" style="font-size: 0.85rem;">Restricciones de Ruta</label>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-4">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkEvitarPistas" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkEvitarPistas">Evitar Pistas de Vuelo</label>
+                </div>
+                </div>
+
+                <label class="form-label fw-semibold text-secondary mb-3 text-uppercase" style="font-size: 0.85rem;">Visibilidad en Mapa</label>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkMapaBase">
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkMapaBase">Mapa base en línea</label>
+                    <div class="small text-muted ms-5">Opcional; usa datos de internet</div>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkAeronaves" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkAeronaves">Ver Aeronaves en Vivo</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkEtiquetasEdificios" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkEtiquetasEdificios">Ver Nombres de Edificios</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkEtiquetasPistas" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkEtiquetasPistas">Ver Nombres de Pistas</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkSenalizaciones" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkSenalizaciones">Ver Señalizaciones</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkZonasPeligro">
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkZonasPeligro">Ver Zonas de Precaucion Vial</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkVialidadesDestacadas">
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkVialidadesDestacadas">Destacar Vialidades</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkPlataformas">
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkPlataformas">Ver Plataformas</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkPosiciones">
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkPosiciones">Ver Posiciones</label>
+                </div>
+                <div id="filtroUsuariosConectados" class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mt-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkUsuariosConectados" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkUsuariosConectados">Ver Usuarios Conectados</label>
+                    <small id="usuariosConectadosResumen" class="text-muted d-block">Nadie más conectado</small>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkZonasHS">
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkZonasHS">Ver Hot Spots</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle mb-2">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkNotams" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkNotams">Ver NOTAMs</label>
+                </div>
+                <div class="form-check form-switch p-3 bg-light rounded-4 border border-secondary-subtle">
+                    <input class="form-check-input ms-0 me-3 mt-1 fs-5" type="checkbox" role="switch" id="chkPuntosDestino" checked>
+                    <label class="form-check-label fw-bold text-dark d-block" for="chkPuntosDestino">Ver Controles de Acceso</label>
+                </div>
+            </div>
+            <div class="small text-muted text-center mb-2 mt-auto">
+                <i class="bi bi-cloud-check me-1" aria-hidden="true"></i>Tus filtros se guardan en tu cuenta.
+                <button id="btnRestablecerFiltros" class="btn btn-link btn-sm p-0 ms-1 align-baseline" type="button">Activar todos</button>
+            </div>
+            <button class="btn btn-dark w-100 rounded-pill py-2 fw-bold" type="button" data-bs-dismiss="offcanvas">Aplicar y Cerrar</button>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalNotamsSinUbicacion" tabindex="-1" aria-labelledby="tituloNotamsSinUbicacion" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloNotamsSinUbicacion">NOTAMs sin ubicación válida</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="listaNotamsSinUbicacion">
+                    <p class="text-muted mb-0">Cargando NOTAMs...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalClimaMMMX" tabindex="-1" aria-labelledby="tituloClimaMMMX" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="tituloClimaMMMX">Clima</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body" id="cuerpoClimaMMMX">
+                    <p class="text-muted mb-0">Cargando clima...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de inicio de sesión: bloquea la interacción pero el mapa
+         de fondo permanece visible (backdrop translúcido, igual que los
+         demás modales de reporte-modal). -->
+    <div id="modalLogin" class="reporte-modal" role="dialog" aria-modal="true" aria-labelledby="tituloLogin">
+        <section class="reporte-tarjeta">
+            <div class="reporte-encabezado">
+                <h2 id="tituloLogin">Iniciar sesión</h2>
+            </div>
+            <form id="formLogin" novalidate>
+                <div class="reporte-campo">
+                    <label for="loginUsuario">Usuario</label>
+                    <input id="loginUsuario" type="text" autocomplete="username" required>
+                </div>
+                <div class="reporte-campo">
+                    <label for="loginPassword">Contraseña</label>
+                    <div class="campo-password">
+                        <input id="loginPassword" type="password" autocomplete="current-password" required>
+                        <button type="button" class="btn-mostrar-password" data-target="loginPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+                            <svg class="icono-ojo-cerrado" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-3 6.5-4.5 10-4.5S18.9 9 22 12c-3 3-6.5 4.5-10 4.5S5 15 2 12Z"/><line x1="6" y1="16" x2="5" y2="18"/><line x1="12" y1="17" x2="12" y2="19.2"/><line x1="18" y1="16" x2="19" y2="18"/></svg>
+                            <svg class="icono-ojo-abierto" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <p id="errorLogin" class="reporte-error" role="alert" hidden></p>
+                <div class="reporte-acciones">
+                    <button id="btnEntrarLogin" class="reporte-boton reporte-boton-primario w-100" type="submit">Entrar</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+
+    <!-- Panel: Gestión de usuarios (solo admin) -->
+    <aside id="panelUsuarios" class="reporte-panel" aria-labelledby="tituloPanelUsuarios" hidden>
+        <section class="reporte-panel-contenido">
+            <div class="reporte-encabezado">
+                <h2 id="tituloPanelUsuarios">Gestión de usuarios</h2>
+                <button id="btnCerrarPanelUsuarios" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+            <button id="btnNuevoUsuario" class="reporte-boton reporte-boton-primario mb-3" type="button">Nuevo usuario</button>
+            <div id="listaUsuarios" class="reporte-lista"></div>
+        </section>
+    </aside>
+
+    <aside id="panelBitacora" class="reporte-panel" aria-labelledby="tituloPanelBitacora" hidden>
+        <section class="reporte-panel-contenido">
+            <div class="reporte-encabezado">
+                <h2 id="tituloPanelBitacora">Bitácora</h2>
+                <button id="btnCerrarPanelBitacora" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="bit-filtros">
+                <div class="reporte-campo">
+                    <label for="bitTipo">Evento</label>
+                    <select id="bitTipo">
+                        <option value="">Todos</option>
+                        <option value="accesos">Accesos (entradas y salidas)</option>
+                        <option value="reportes">Todo lo de reportes</option>
+                        <option value="REPORTE_CREADO">Reportes creados</option>
+                        <option value="REPORTE_PROGRAMADO">Reportes programados</option>
+                        <option value="REPORTE_ATENDIDO">Reportes atendidos</option>
+                        <option value="REPORTE_OCULTADO">Pines ocultados</option>
+                        <option value="LOGIN_FALLIDO">Intentos fallidos</option>
+                    </select>
+                </div>
+                <div class="reporte-campo">
+                    <label for="bitUsuario">Usuario</label>
+                    <input id="bitUsuario" type="text" maxlength="60" autocomplete="off">
+                </div>
+                <div class="reporte-campo">
+                    <label for="bitFolio">Folio</label>
+                    <input id="bitFolio" type="text" maxlength="20" autocomplete="off">
+                </div>
+                <div class="reporte-campo">
+                    <label for="bitDesde">Desde</label>
+                    <input id="bitDesde" type="date">
+                </div>
+                <div class="reporte-campo">
+                    <label for="bitHasta">Hasta</label>
+                    <input id="bitHasta" type="date">
+                </div>
+            </div>
+            <div class="reporte-acciones bit-acciones">
+                <button id="btnBitLimpiar" class="reporte-boton reporte-boton-secundario" type="button">Limpiar</button>
+                <button id="btnBitCsv" class="reporte-boton reporte-boton-secundario" type="button">Descargar CSV</button>
+                <button id="btnBitBuscar" class="reporte-boton reporte-boton-primario" type="button">Buscar</button>
+            </div>
+            <p id="bitError" class="reporte-error" role="alert" hidden></p>
+            <div class="bit-tabla-envoltura">
+                <table class="bit-tabla">
+                    <thead><tr><th>Fecha y hora</th><th>Evento</th><th>Quién</th><th>Folio / detalle</th><th>IP</th></tr></thead>
+                    <tbody id="bitCuerpo"></tbody>
+                </table>
+            </div>
+            <div class="bit-paginas">
+                <button id="btnBitAnterior" class="reporte-boton reporte-boton-secundario" type="button">&laquo; Anterior</button>
+                <span id="bitResumen"></span>
+                <button id="btnBitSiguiente" class="reporte-boton reporte-boton-secundario" type="button">Siguiente &raquo;</button>
+            </div>
+        </section>
+    </aside>
+
+    <!-- Panel: Exportar reportes y NOTAMs a CSV (permisos exportar_reportes / exportar_notams) -->
+    <aside id="panelExportar" class="reporte-panel" aria-labelledby="tituloPanelExportar" hidden>
+        <section class="reporte-panel-contenido">
+            <div class="reporte-encabezado">
+                <div>
+                    <h2 id="tituloPanelExportar">Exportar datos</h2>
+                    <p class="reporte-ayuda mb-0">Elige qué y de qué periodo; revisa la información y descárgala en CSV.</p>
+                </div>
+                <button id="btnCerrarPanelExportar" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+
+            <div class="exd-segmentos" role="tablist" aria-label="Qué exportar">
+                <button id="exdTabReportes" class="exd-segmento" type="button" role="tab" data-tipo="reportes" aria-selected="true">
+                    <i class="bi bi-exclamation-diamond-fill" aria-hidden="true"></i> Reportes
+                </button>
+                <button id="exdTabNotams" class="exd-segmento" type="button" role="tab" data-tipo="notams" aria-selected="false">
+                    <i class="bi bi-card-text" aria-hidden="true"></i> NOTAMs
+                </button>
+            </div>
+
+            <div class="reporte-campo">
+                <label id="exdEtiquetaPeriodo">Periodo</label>
+                <div class="exd-periodos" role="group" aria-labelledby="exdEtiquetaPeriodo">
+                    <button class="exd-periodo" type="button" data-periodo="dia" aria-pressed="true">Día</button>
+                    <button class="exd-periodo" type="button" data-periodo="semana" aria-pressed="false">Semana</button>
+                    <button class="exd-periodo" type="button" data-periodo="mes" aria-pressed="false">Mes</button>
+                    <button class="exd-periodo" type="button" data-periodo="6meses" aria-pressed="false">6 meses</button>
+                </div>
+            </div>
+
+            <div id="exdFiltroReportes" class="reporte-campo">
+                <label for="exdEstado">Estado del reporte</label>
+                <select id="exdEstado">
+                    <option value="">Todos</option>
+                    <option value="REPORTADO">Reportados</option>
+                    <option value="PROGRAMADO">Programados</option>
+                    <option value="ATENDIDO">Atendidos</option>
+                </select>
+            </div>
+            <div id="exdFiltroNotams" class="reporte-campo" hidden>
+                <label for="exdCriterio">NOTAMs que se incluyen</label>
+                <select id="exdCriterio">
+                    <option value="registro">Registrados en el periodo</option>
+                    <option value="vigencia">Vigentes en algún momento del periodo</option>
+                </select>
+            </div>
+
+            <div id="exdResumen" class="exd-resumen" role="status" aria-live="polite"></div>
+            <p id="exdError" class="reporte-error" role="alert" hidden></p>
+
+            <div class="exd-tabla-envoltura">
+                <table class="exd-tabla">
+                    <thead id="exdCabecera"></thead>
+                    <tbody id="exdCuerpo"></tbody>
+                </table>
+            </div>
+            <p id="exdNota" class="reporte-ayuda" hidden></p>
+
+            <div class="reporte-acciones exd-acciones">
+                <button id="btnExdDescargar" class="reporte-boton reporte-boton-primario" type="button" disabled>
+                    <i class="bi bi-download me-1" aria-hidden="true"></i>Descargar CSV
+                </button>
+            </div>
+        </section>
+    </aside>
+
+    <div id="modalUsuario" class="reporte-modal" role="dialog" aria-modal="true" aria-labelledby="tituloModalUsuario" hidden>
+        <section class="reporte-tarjeta">
+            <div class="reporte-encabezado">
+                <h2 id="tituloModalUsuario">Nuevo usuario</h2>
+                <button id="btnCerrarModalUsuario" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="formUsuario" novalidate>
+                <input type="hidden" id="usuarioIdEdicion">
+                <div class="reporte-campo">
+                    <label for="usuarioNombreUsuario">Usuario (para iniciar sesión)</label>
+                    <input id="usuarioNombreUsuario" type="text" maxlength="60" required autocomplete="off">
+                </div>
+                <div class="reporte-campo">
+                    <label for="usuarioNombreCompleto">Nombre completo</label>
+                    <input id="usuarioNombreCompleto" type="text" maxlength="100">
+                </div>
+                <div class="reporte-campo">
+                    <label for="usuarioRol">Rol</label>
+                    <select id="usuarioRol">
+                        <option value="admin">Administrador</option>
+                        <option value="reporteador">Reporteador</option>
+                        <option value="monitoreo">Monitoreo</option>
+                    </select>
+                </div>
+                <div class="reporte-campo">
+                    <label for="usuarioPassword">Contraseña <span id="etiquetaPasswordOpcional" class="text-muted small"></span></label>
+                    <div class="campo-password">
+                        <input id="usuarioPassword" type="password" autocomplete="new-password" minlength="6">
+                        <button type="button" class="btn-mostrar-password" data-target="usuarioPassword" aria-label="Mostrar contraseña" aria-pressed="false" title="Mostrar contraseña">
+                            <svg class="icono-ojo-cerrado" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c3-3 6.5-4.5 10-4.5S18.9 9 22 12c-3 3-6.5 4.5-10 4.5S5 15 2 12Z"/><line x1="6" y1="16" x2="5" y2="18"/><line x1="12" y1="17" x2="12" y2="19.2"/><line x1="18" y1="16" x2="19" y2="18"/></svg>
+                            <svg class="icono-ojo-abierto" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="reporte-campo form-check form-switch" id="campoUsuarioActivo" hidden>
+                    <input class="form-check-input" type="checkbox" role="switch" id="usuarioActivo" checked>
+                    <label class="form-check-label" for="usuarioActivo">
+                        Cuenta <span id="usuarioActivoTexto" class="estado-cuenta estado-cuenta-activa">activa</span>
+                    </label>
+                </div>
+                <p id="errorModalUsuario" class="reporte-error" role="alert" hidden></p>
+                <div class="reporte-acciones">
+                    <button id="btnCancelarModalUsuario" class="reporte-boton reporte-boton-secundario" type="button">Cancelar</button>
+                    <button id="btnGuardarUsuario" class="reporte-boton reporte-boton-primario" type="submit">Guardar</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <!-- Panel Flotante: Confirmación de Destino -->
+    <div id="panelDestino" class="d-none position-fixed bottom-0 start-50 translate-middle-x mb-4 bg-white shadow-lg p-3 rounded-4 border" style="z-index: 1050; width: 92%; max-width: 450px;">
+        <div class="position-relative">
+            <button type="button" class="btn-close position-absolute top-0 end-0 mt-1" aria-label="Cerrar" onclick="window.cerrarPanelDestino(event)"></button>
+            
+            <div class="d-flex align-items-center mb-3 pe-4">
+                <div class="bg-primary bg-opacity-10 rounded-circle d-flex align-items-center justify-content-center me-3 shadow-sm" style="width: 52px; height: 52px; flex-shrink: 0;">
+                    <i class="bi bi-geo-alt-fill fs-2 text-primary"></i>
+                </div>
+                <div>
+                    <h5 id="bs-titulo" class="text-dark mb-0 fw-bold" style="line-height: 1.2;">Nombre del Lugar</h5>
+                    <div class="text-muted small mt-1">Confirmar para trazar ruta</div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary w-100 fw-bold py-2 rounded-3 shadow-sm" onclick="window.confirmarNuevoDestino()">
+                Iniciar Ruta
+            </button>
+        </div>
+    </div>
+
+    <!-- Panel: Gestión de roles (solo admin) -->
+    <aside id="panelRoles" class="reporte-panel" aria-labelledby="tituloPanelRoles" hidden>
+        <section class="reporte-panel-contenido">
+            <div class="reporte-encabezado">
+                <h2 id="tituloPanelRoles">Gestión de roles</h2>
+                <button id="btnCerrarPanelRoles" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+            <button id="btnNuevoRol" class="reporte-boton reporte-boton-primario mb-3" type="button">Nuevo rol</button>
+            <div id="listaRoles" class="reporte-lista"></div>
+        </section>
+    </aside>
+
+    <!-- Modal: Crear/Editar Rol -->
+    <div id="modalRol" class="reporte-modal" role="dialog" aria-modal="true" aria-labelledby="tituloModalRol" hidden>
+        <section class="reporte-tarjeta" style="max-width: 800px; width: 95vw;">
+            <div class="reporte-encabezado">
+                <h2 id="tituloModalRol">Configuración de Rol</h2>
+                <button id="btnCerrarModalRol" class="reporte-cerrar" type="button" aria-label="Cerrar">&times;</button>
+            </div>
+            <form id="formRol" novalidate>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6 reporte-campo mb-0">
+                        <label for="rolClave" class="fw-bold">Clave del Rol</label>
+                        <input id="rolClave" type="text" maxlength="50" required autocomplete="off" placeholder="ej. supervisor">
+                        <small class="text-muted d-block mt-1">Identificador interno sin espacios.</small>
+                    </div>
+                    <div class="col-md-6 reporte-campo mb-0">
+                        <label for="rolNombre" class="fw-bold">Nombre a mostrar</label>
+                        <input id="rolNombre" type="text" maxlength="100" required placeholder="Supervisor de Pistas">
+                        <small class="text-muted d-block mt-1">Nombre visible para los usuarios.</small>
+                    </div>
+                </div>
+                
+                <!-- SECCIÓN 1: BOTONES FLOTANTES -->
+                <div class="p-3 bg-light rounded-4 border mb-3">
+                    <label class="fw-bold text-primary mb-3 d-flex align-items-center border-bottom pb-2">
+                        <i class="bi bi-grid-fill me-2"></i> Botones Flotantes (Mapa)
+                    </label>
+                    <div class="row">
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnModoReportes" id="chkBtnRep">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnRep" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-exclamation-diamond-fill text-danger me-1"></i> Reportar Incidencia</span>
+                                <span class="small text-muted">Permite registrar nuevos reportes.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnHistorialReportes" id="chkBtnHist">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnHist" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-clock-history text-secondary me-1"></i> Historial de Reportes</span>
+                                <span class="small text-muted">Abre el panel de incidencias.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnNotamsSinUbicacion" id="chkBtnNotams">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnNotams" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-card-text text-warning me-1"></i> NOTAMs de Texto</span>
+                                <span class="small text-muted">Avisos aeronáuticos sin dibujo.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnClimaMMMX" id="chkBtnClima">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnClima" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-cloud-sun-fill text-info me-1"></i> Clima MMMX</span>
+                                <span class="small text-muted">Muestra METAR y pista en uso.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnBrujula" id="chkBtnBrujula">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnBrujula" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-compass text-dark me-1"></i> Brújula</span>
+                                <span class="small text-muted">Regresa la rotación del mapa al norte.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnEnfocarGps" id="chkBtnGps">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnGps" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-crosshair text-primary me-1"></i> Mi Ubicación</span>
+                                <span class="small text-muted">Centra la vista en el GPS actual.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="botones" value="btnImprimirMapa" id="chkBtnImprimir">
+                            <label class="form-check-label d-flex flex-column" for="chkBtnImprimir" style="cursor: pointer;">
+                                <span class="fw-bold text-dark"><i class="bi bi-printer-fill text-secondary me-1"></i> Imprimir mapa</span>
+                                <span class="small text-muted">Imprime el mapa de MMMX sin menús ni pines.</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN 2: FILTROS DEL PANEL LATERAL -->
+                <div class="p-3 bg-light rounded-4 border mb-3">
+                    <label class="fw-bold text-primary mb-3 d-flex align-items-center border-bottom pb-2">
+                        <i class="bi bi-funnel-fill me-2"></i> Filtros del Panel Lateral (Visibilidad)
+                    </label>
+                    <div class="row">
+                        <!-- Restricciones de Ruta -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkEvitarPistas" id="chkFiltroEvitarPistas">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroEvitarPistas" style="cursor: pointer;">Evitar Pistas (Rutas)</label>
+                        </div>
+                        <!-- Visibilidad General -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkMapaBase" id="chkFiltroMapa">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroMapa" style="cursor: pointer;">Mapa Base en línea</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkAeronaves" id="chkFiltroAero">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroAero" style="cursor: pointer;">Aeronaves en Vivo</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkUsuariosConectados" id="chkFiltroUsu">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroUsu" style="cursor: pointer;">Usuarios Conectados</label>
+                        </div>
+                        <!-- Etiquetas y Textos -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkEtiquetasEdificios" id="chkFiltroEtiqEdificios">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroEtiqEdificios" style="cursor: pointer;">Nombres de Edificios</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkEtiquetasPistas" id="chkFiltroEtiqPistas">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroEtiqPistas" style="cursor: pointer;">Nombres de Pistas</label>
+                        </div>
+                        <!-- Vialidades y Zonas -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkSenalizaciones" id="chkFiltroSen">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroSen" style="cursor: pointer;">Señalizaciones</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkZonasPeligro" id="chkFiltroPeligro">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroPeligro" style="cursor: pointer;">Zonas de Precaución</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkVialidadesDestacadas" id="chkFiltroVialidades">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroVialidades" style="cursor: pointer;">Destacar Vialidades</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkPuntosDestino" id="chkFiltroControles">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroControles" style="cursor: pointer;">Controles de Acceso</label>
+                        </div>
+                        <!-- Aeronáutica -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkPlataformas" id="chkFiltroPlataformas">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroPlataformas" style="cursor: pointer;">Plataformas</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkPosiciones" id="chkFiltroPosiciones">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroPosiciones" style="cursor: pointer;">Posiciones</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkZonasHS" id="chkFiltroHS">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroHS" style="cursor: pointer;">Hot Spots (HS)</label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-center mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-0 fs-5 config-check" type="checkbox" role="switch" data-grupo="filtros" value="chkNotams" id="chkFiltroNotams">
+                            <label class="form-check-label fw-bold text-dark" for="chkFiltroNotams" style="cursor: pointer;">NOTAMs Gráficos</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECCIÓN 3: PERMISOS DE ACCIÓN -->
+                <div class="p-3 bg-light rounded-4 border mb-2">
+                    <label class="fw-bold text-danger mb-3 d-flex align-items-center border-bottom pb-2">
+                        <i class="bi bi-shield-lock-fill me-2"></i> Privilegios de Sistema y Operación
+                    </label>
+                    <div class="row">
+                        <!-- Administración -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="gestionar_usuarios" id="chkPermUsu">
+                            <label class="form-check-label d-flex flex-column" for="chkPermUsu" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Gestionar Usuarios</span>
+                                <span class="small text-muted">Crear, editar y borrar cuentas.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="gestionar_roles" id="chkPermRoles">
+                            <label class="form-check-label d-flex flex-column" for="chkPermRoles" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Gestionar Roles</span>
+                                <span class="small text-muted">Configurar accesos y crear roles.</span>
+                            </label>
+                        </div>
+                        
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="ver_bitacora" id="chkPermBitacora">
+                            <label class="form-check-label d-flex flex-column" for="chkPermBitacora" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Ver Bitácora</span>
+                                <span class="small text-muted">Quién entra, y quién crea, programa o atiende reportes.</span>
+                            </label>
+                        </div>
+
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="exportar_reportes" id="chkPermExportRep">
+                            <label class="form-check-label d-flex flex-column" for="chkPermExportRep" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Exportar Reportes (CSV)</span>
+                                <span class="small text-muted">Ver y descargar reportes por día, semana, mes o 6 meses.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="exportar_notams" id="chkPermExportNotams">
+                            <label class="form-check-label d-flex flex-column" for="chkPermExportNotams" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Exportar NOTAMs (CSV)</span>
+                                <span class="small text-muted">Ver y descargar NOTAMs por día, semana, mes o 6 meses.</span>
+                            </label>
+                        </div>
+
+                        <!-- Flujo de Reportes -->
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="crear_reportes" id="chkPermCrearRep">
+                            <label class="form-check-label d-flex flex-column" for="chkPermCrearRep" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Crear Reportes</span>
+                                <span class="small text-muted">Permite enviar nuevas incidencias.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="programar_reportes" id="chkPermProgRep">
+                            <label class="form-check-label d-flex flex-column" for="chkPermProgRep" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Programar Reportes</span>
+                                <span class="small text-muted">Asignar fechas de atención.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="atender_reportes" id="chkPermAtenRep">
+                            <label class="form-check-label d-flex flex-column" for="chkPermAtenRep" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Atender Reportes</span>
+                                <span class="small text-muted">Marcar incidencias como resueltas.</span>
+                            </label>
+                        </div>
+                        <div class="col-md-6 form-check form-switch d-flex align-items-start mb-3">
+                            <input class="form-check-input ms-0 me-3 mt-1 fs-5 config-check" type="checkbox" role="switch" data-grupo="permisos" value="ocultar_pines" id="chkPermOcultarPines">
+                            <label class="form-check-label d-flex flex-column" for="chkPermOcultarPines" style="cursor: pointer;">
+                                <span class="fw-bold text-dark">Ocultar Pines</span>
+                                <span class="small text-muted">Retirar del mapa los reportes finalizados.</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <p id="errorModalRol" class="reporte-error mt-3" role="alert" hidden></p>
+                <div class="reporte-acciones mt-4 border-top pt-3">
+                    <button id="btnCancelarModalRol" class="reporte-boton reporte-boton-secundario" type="button">Cancelar</button>
+                    <button id="btnGuardarRol" class="reporte-boton reporte-boton-primario" type="submit">Guardar Configuración</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/leaflet/leaflet.js"></script>
+    <script src="/vendor/leaflet-rotate/leaflet-rotate.js"></script>
+    <script src="/vendor/turf/turf.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    
+    <script src="./js/orientationModel.js"></script>
+    <script src="./js/selectionPolicy.js"></script>
+    <script src="./js/mapConfig.js"></script>
+    <script src="./js/mapEtiquetasSiguiendoVista.js"></script>
+    <script src="./js/mapIconos.js"></script>
+    <script src="./js/mapFiltros.js"></script>
+    <script src="./js/mapProhibidos.js"></script>
+    <script src="./js/mapInteres.js"></script> 
+    <script src="./js/mapEtiquetas.js"></script>
+    <script src="./js/mapCapasEspeciales.js"></script>
+    <script src="./js/mapNotams.js"></script>
+    <script src="./js/mapFlechasPista.js"></script>
+    <script src="./js/mapClima.js"></script>
+    <script src="./js/mapAeronaves.js"></script>
+    <script src="./js/routeEngine.js"></script>
+    <script src="./js/main.js"></script>
+    <script src="./js/mapUsuarios.js"></script>
+    <script src="./js/simularPosicion.js"></script>
+    <script src="./js/passwordToggle.js"></script>
+    <script src="./js/auth.js"></script>
+    <script src="./js/roles.js"></script>
+    <script src="./js/preferenciasFiltros.js"></script>
+    <script src="./js/modoMonitor.js"></script>
+    <script src="./js/exportarDatos.js"></script>
+    <script src="./js/reportes.js"></script>
+    <script src="./js/bitacora.js"></script>
+    <script src="/vendor/html-to-image/html-to-image.js"></script>
+    <script src="./js/exportarImagen.js"></script>
+    <script src="./js/offline.js"></script>
+
+    <!-- Visor de Imágenes a Pantalla Completa -->
+    <div id="visor-galeria" class="visor-oculto">
+        <span class="visor-cerrar" onclick="cerrarVisor()">&times;</span>
+        <button class="visor-nav prev" onclick="cambiarFotoVisor(-1)">&#10094;</button>
+        <img class="visor-contenido" id="visor-img-ampliada" src="">
+        <button class="visor-nav next" onclick="cambiarFotoVisor(1)">&#10095;</button>
+        <div id="visor-contador"></div>
+    </div>
+</body>
+</html>
